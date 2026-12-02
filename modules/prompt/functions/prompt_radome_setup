@@ -69,7 +69,14 @@ function prompt_paradox_build_prompt {
 }
 
 function prompt_paradox_virtualenv {
-  if [[ -n "$python_info" ]]; then
+  if [[ -n "$VIRTUAL_ENV" && -z "$CONDA_DEFAULT_ENV" ]]; then
+    local virtualenv_format virtualenv_formatted
+    if zstyle -s ':prezto:module:python:info:virtualenv' format virtualenv_format; then
+      zformat -f virtualenv_formatted "$virtualenv_format" \
+        "v:${VIRTUAL_ENV_PROMPT:-${VIRTUAL_ENV:t}}"
+      print -rn -- "$virtualenv_formatted"
+    fi
+  elif [[ -n "$python_info" ]]; then
     print -n '${(e)python_info[virtualenv]}'
   fi
 }

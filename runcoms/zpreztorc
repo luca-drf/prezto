@@ -40,12 +40,10 @@ zstyle ':prezto:load' pmodule \
   'git' \
   'osx' \
   'gpg' \
-  'ssh' \
   'docker' \
   'python' \
   'node' \
   'history-substring-search' \
-  'fzf-tab' \
   'completion'
 
 #
@@ -170,10 +168,10 @@ zstyle ':prezto:module:prompt' pwd-length 'long'
 zstyle ':prezto:module:python:alias' skip 'yes'
 
 # Auto switch the Python virtualenv on directory change.
-# zstyle ':prezto:module:python:virtualenv' auto-switch 'yes'
+zstyle ':prezto:module:python:virtualenv' auto-switch 'yes'
 
 # Automatically initialize virtualenvwrapper if pre-requisites are met.
-# zstyle ':prezto:module:python:virtualenv' initialize 'yes'
+zstyle ':prezto:module:python:virtualenv' initialize 'yes'
 
 #
 # Node
@@ -203,7 +201,7 @@ zstyle ':prezto:module:node:alias' skip 'yes'
 #
 
 # Set the SSH identities to load into the agent.
-zstyle ':prezto:module:ssh:load' identities 'id_rsa' 'id_ed25519'
+# zstyle ':prezto:module:ssh:load' identities 'id_rsa' 'id_ed25519'
 
 #
 # Syntax Highlighting
