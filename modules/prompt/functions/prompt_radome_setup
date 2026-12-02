@@ -89,6 +89,11 @@ function prompt_paradox_node {
 }
 
 
+# Recheck immediately after a command, and periodically on blank lines.
+function _radome_invalidate_git {
+  unset _radome_git_pwd
+}
+
 function prompt_paradox_precmd {
   setopt LOCAL_OPTIONS
   unsetopt XTRACE KSH_ARRAYS
@@ -97,8 +102,16 @@ function prompt_paradox_precmd {
   _prompt_paradox_pwd=$(prompt-pwd)
 
   # Get Git repository information.
-  if (( $+functions[git-info] )); then
-    git-info
+  if (( $+functions[git-info] )) &&
+      [[ $PWD != ${_radome_git_pwd-} || $SECONDS -ge ${_radome_git_expires:-0} ]]; then
+    local tools_dir=/Library/Developer/CommandLineTools/usr/bin
+    if [[ ${commands[git]} == /usr/bin/git && -z ${DEVELOPER_DIR-} && -x $tools_dir/git ]]; then
+      PATH="$tools_dir:$PATH" git-info
+    else
+      git-info
+    fi
+    _radome_git_pwd=$PWD
+    (( _radome_git_expires = SECONDS + 3 ))
   fi
 
   # Get Python environment information.
@@ -122,6 +135,7 @@ function prompt_paradox_setup {
   autoload -Uz add-zsh-hook
 
   # Add hook for calling git-info before each command.
+  add-zsh-hook preexec _radome_invalidate_git
   add-zsh-hook precmd prompt_paradox_precmd
 
   # Tell prezto we can manage this prompt

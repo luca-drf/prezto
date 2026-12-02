@@ -9,7 +9,7 @@
 # Borrowed from vcs_info and edited.
 function _git-action {
   local action_dir
-  local git_dir="$(git-dir)"
+  local git_dir="${1:-$(git-dir)}"
   local apply_formatted
   local bisect_formatted
   local cherry_pick_formatted
@@ -146,6 +146,7 @@ function git-info {
   local deleted=0
   local deleted_format
   local deleted_formatted
+  local repo_info git_dir commondir
   local dirty=0
   local dirty_format
   local dirty_formatted
@@ -188,7 +189,9 @@ function git-info {
   typeset -gA git_info
 
   # Return if not inside a Git repository work tree.
-  if ! is-true "$(command git rev-parse --is-inside-work-tree 2> /dev/null)"; then
+  # Read all three values together. A new repository reports HEAD literally.
+  repo_info="$(command git rev-parse --is-inside-work-tree --absolute-git-dir HEAD 2> /dev/null)" || :
+  if [[ "${repo_info%%$'\n'*}" != true ]]; then
     return 1
   fi
 
@@ -211,10 +214,14 @@ function git-info {
   # Ignore submodule status.
   zstyle -s ':prezto:module:git:status:ignore' submodules 'ignore_submodules'
 
+  # Strip the first and last lines to preserve newlines within the directory path.
+  repo_info="${repo_info#*$'\n'}"
+  git_dir="${repo_info%$'\n'*}"
+
   # Format commit.
   zstyle -s ':prezto:module:git:info:commit' format 'commit_format'
   if [[ -n "$commit_format" ]]; then
-    commit="$(command git rev-parse HEAD 2> /dev/null)"
+    commit="${repo_info##*$'\n'}"
     if [[ -n "$commit" ]]; then
       zformat -f commit_formatted "$commit_format" "c:$commit"
     fi
@@ -224,11 +231,11 @@ function git-info {
   zstyle -s ':prezto:module:git:info:stashed' format 'stashed_format'
   if [[ -n "$stashed_format" ]]; then
     commondir=""
-    if [[ -f "$(git-dir)/commondir" ]]; then
-      commondir="$(<$(git-dir)/commondir)"
-      [[ "$commondir" =~ ^/ ]] || commondir="$(git-dir)/$commondir"
+    if [[ -f "$git_dir/commondir" ]]; then
+      commondir="$(<$git_dir/commondir)"
+      [[ "$commondir" =~ ^/ ]] || commondir="$git_dir/$commondir"
     fi
-    if [[ -f "$(git-dir)/refs/stash" || ( -n "$commondir" && -f "$commondir/refs/stash" ) ]]; then
+    if [[ -f "$git_dir/refs/stash" || ( -n "$commondir" && -f "$commondir/refs/stash" ) ]]; then
       stashed=${#${(f)"$(command git stash list 2> /dev/null)"}}
       if (( $stashed > 0 )); then
         zformat -f stashed_formatted "$stashed_format" "S:$stashed"
@@ -239,7 +246,7 @@ function git-info {
   # Format action.
   zstyle -s ':prezto:module:git:info:action' format 'action_format'
   if [[ -n "$action_format" ]]; then
-    action="$(_git-action)"
+    action="$(_git-action "$git_dir")"
     if [[ -n "$action" ]]; then
       zformat -f action_formatted "$action_format" "s:$action"
     fi
